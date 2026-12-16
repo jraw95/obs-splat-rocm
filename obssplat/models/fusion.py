@@ -169,10 +169,12 @@ class SetFusion(nn.Module):
                 weights = [m.weight for m in layers]
                 biases = [m.bias for m in layers]
             with torch.autocast(payload.device.type, enabled=False):
+                from obssplat.utils.device import is_modern_gpu
+
                 if (
                     pair
                     and projection is not None
-                    and torch.cuda.get_device_capability(payload.device) in ((8, 9), (12, 0))
+                    and is_modern_gpu(payload.device)
                 ):
                     return splat_pair(payload, pos, weight, dt, *hw, self.rgb_slice.start, weights, biases)
                 tokens, rgb = _splat_tokens(

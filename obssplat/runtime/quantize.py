@@ -7,6 +7,8 @@ import torch
 import triton
 import triton.language as tl
 
+from obssplat.utils.device import is_modern_gpu
+
 # Use pageable memory for very large tiled groups rather than pinning GiBs.
 MAX_PINNED_BYTES = 128 << 20
 
@@ -103,7 +105,7 @@ def host_rgb8(x: torch.Tensor) -> torch.Tensor:
         return _packed(x, direct=True)
     out = _packed(x, direct=False)
     if (
-        torch.cuda.get_device_capability(x.device) in ((8, 0), (8, 6), (12, 0))
+        is_modern_gpu(x.device)
         and out.numel() <= MAX_PINNED_BYTES
     ):
         host = _pinned_copy(out)

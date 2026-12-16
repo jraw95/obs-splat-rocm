@@ -24,6 +24,7 @@ import torch
 from obssplat.models.obssplat import ObsSplat
 from obssplat.runtime.tiled import roi_video, tiled_video
 from obssplat.utils import precision
+from obssplat.utils.device import is_modern_gpu, nvidia_capability
 from obssplat.weights import read_config, read_state_dict, resolve_weights
 
 SCALES = (2, 4, 6, 8)
@@ -50,7 +51,7 @@ def configure_runtime(model: ObsSplat) -> None:
     model.render_byte_budget = props.total_memory // 4
     # The Ampere, Ada and Blackwell scale heads keep the FP32 MLP in registers. A smaller
     # per-pixel allowance lets us amortize dispatch over more output frames.
-    capability = torch.cuda.get_device_capability(device)
+    capability = nvidia_capability(device)
     model.scale_head_bytes_per_pixel = {
         (8, 0): 256,
         (8, 6): 256,
@@ -265,7 +266,7 @@ def _to_tensor(frames: np.ndarray | torch.Tensor, device: torch.device) -> torch
     async_upload = (
         x.device.type == "cpu"
         and device.type == "cuda"
-        and torch.cuda.get_device_capability(device) in ((8, 0), (8, 6), (8, 9))
+        and is_modern_gpu(device)
     )
     return x.to(device, non_blocking=async_upload).permute(0, 3, 1, 2)
 
@@ -384,12 +385,7 @@ def upscale(
     else:
         chunks = tiled_video(model, lr, scale, time_scale, e, tile=tile, overlap=overlap, halo=halo)
     # Overlap PCIe output transfers with the next render batch.
-    if device.type == "cuda" and torch.cuda.get_device_capability(device) in (
-        (8, 0),
-        (8, 6),
-        (8, 9),
-        (12, 0),
-    ):
+    if device.type == "cuda" and is_modern_gpu(device):
         yield from _pipelined_frames(chunks, device)
     else:
         for chunk in chunks:

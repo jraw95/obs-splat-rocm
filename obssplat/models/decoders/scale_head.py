@@ -72,10 +72,12 @@ class ScaleHead(nn.Module):
                 self.mlp[3].weight,
                 self.mlp[3].bias,
             )
+            from obssplat.utils.device import nvidia_capability
+
             if (
                 size == (8 * h, 8 * w)
                 and max(h, w) <= 8192
-                and torch.cuda.get_device_capability(f.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0))
+                and nvidia_capability(f.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0))
             ):
                 try:
                     from obssplat.models.decoders.affine_scale import affine_scale8

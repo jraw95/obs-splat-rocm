@@ -646,18 +646,22 @@ class RSTBWithInputConv(nn.Module):
             and _grid_attention
             and not torch.is_grad_enabled()
             and x.is_cuda
-            and x.is_contiguous()
-            and all(
-                t is None
-                or (t.is_contiguous() and t.shape == x.shape and t.dtype in (torch.float32, torch.bfloat16))
-                for t in (input_delta, post)
-            )
             and x.shape[-1] == 128
             and x.dtype in (torch.float32, torch.bfloat16)
             and self.norm_in.weight.dtype == torch.float32
             and torch.is_autocast_enabled("cuda")
             and torch.get_autocast_dtype("cuda") == torch.bfloat16
+            and all(
+                t is None or (t.shape == x.shape and t.dtype in (torch.float32, torch.bfloat16))
+                for t in (input_delta, post)
+            )
         ):
+            if not x.is_contiguous():
+                x = x.contiguous()
+            if input_delta is not None and not input_delta.is_contiguous():
+                input_delta = input_delta.contiguous()
+            if post is not None and not post.is_contiguous():
+                post = post.contiguous()
             out = _fused_body(self, x, input_delta, post, prepared, bf16_output)
             if out is not None:
                 return out.bfloat16() if bf16_output else out

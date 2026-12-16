@@ -107,7 +107,9 @@ def window_stack(
     a = torch.empty_like(q)
     group = x.new_empty(x.shape, dtype=torch.float32)
     inner = torch.empty_like(group)
-    capability = torch.cuda.get_device_capability(x.device)
+    from obssplat.utils.device import nvidia_capability
+
+    capability = nvidia_capability(x.device)
     hopper = capability == (9, 0)
     sm120 = capability == (12, 0)
     ada = capability in ((8, 0), (8, 6), (8, 9))

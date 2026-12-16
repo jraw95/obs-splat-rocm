@@ -8,6 +8,8 @@ import torch.nn.functional as F
 import triton
 import triton.language as tl
 
+from obssplat.utils.device import nvidia_capability
+
 
 def offset_features_reference(x, weights, biases):
     with torch.autocast(x.device.type, enabled=False):
@@ -80,7 +82,7 @@ def _hopper_conv3x3(y: torch.Tensor, weight: torch.Tensor, bias: torch.Tensor, o
         and y.dtype == torch.bfloat16
         and y.is_contiguous()
         and y.data_ptr() % 16 == 0
-        and torch.cuda.get_device_capability(y.device) == (9, 0)
+        and nvidia_capability(y.device) == (9, 0)
     ):
         return False
     try:
@@ -115,7 +117,7 @@ def _offset_features(
         or x.dtype not in (torch.float32, torch.bfloat16)
     ):
         raise ValueError("expected a 388-channel offset feature input and convolution parameters")
-    capability = torch.cuda.get_device_capability(x.device) if min(n, h, w) > 0 else None
+    capability = nvidia_capability(x.device) if min(n, h, w) > 0 else None
     sm120 = capability == (12, 0)
     ada = capability in ((8, 0), (8, 6), (8, 9))
     # Keep the paired IART producer's sector-aligned rows through the 1x1.

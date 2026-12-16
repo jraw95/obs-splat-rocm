@@ -115,7 +115,9 @@ def convolve(
 ) -> torch.Tensor:
     """Read the 128 channels of each earlier branch from its own bank of images."""
     k, n, h, w, c = planes.shape
-    capability = torch.cuda.get_device_capability(planes.device)
+    from obssplat.utils.device import nvidia_capability
+
+    capability = nvidia_capability(planes.device)
     ada = capability in ((8, 0), (8, 6), (8, 9))
     # A temporal slice of the original bank leaves a gap between planes.
     cropped = ada and k > 0 and planes[0].is_contiguous() and planes.stride(0) % 8 == 0
@@ -136,7 +138,7 @@ def convolve(
     ):
         raise ValueError("expected 128-channel contiguous BF16 planes and matching convolution parameters")
     sm120 = capability == (12, 0)
-    if not planes.numel() or planes.data_ptr() % 16 or (capability[0] != 9 and not sm120 and not ada):
+    if not planes.numel() or planes.data_ptr() % 16 or capability is None or (capability[0] != 9 and not sm120 and not ada):
         return planes_reference(planes, weight, bias, d, flips)
     packed = (
         weight.reshape(128, k, 128, 3, 3)

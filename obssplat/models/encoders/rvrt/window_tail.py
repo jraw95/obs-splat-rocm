@@ -7,6 +7,7 @@ import torch
 import torch.nn.functional as F
 import triton
 import triton.language as tl
+from triton.language.extra import libdevice
 
 from obssplat.models.encoders.rvrt.norm_triton import _normalize
 
@@ -110,9 +111,10 @@ def _tail_kernel(
     proj = (tl.dot(a, tl.trans(w)) + tl.load(P + 81920 + ch)[None, :].to(tl.float32)).to(tl.bfloat16)
     r = tl.load(BASE + off, mask, 0.0) + proj.to(tl.float32)
     z = _normalize(r, NW, NB, EPS).to(tl.bfloat16)
-    # Keep the expansion local. On sm_120, stream 64 hidden channels at a time
-    # to reduce spills while the residual and FP32 FC2 accumulator are live.
-    K: tl.constexpr = 64 if HIDDEN is not None else 128
+    # Keep the expansion local. On sm_120 and portable/ROCm paths, stream 64 hidden channels at a time
+    # to reduce VGPR spills while the residual and FP32 FC2 accumulator are live.
+    PORTABLE: tl.constexpr = SLABS is None and HIDDEN is None
+    K: tl.constexpr = 64 if (HIDDEN is not None or PORTABLE) else 128
     acc = tl.full((64, 128), 0.0, tl.float32)
     for i in tl.static_range(256 // K):
         c = i * K + tl.arange(0, K)
@@ -123,7 +125,6 @@ def _tail_kernel(
             w2 = tl.trans(SLABS.load([128 * (3 + i), 0]))
         else:
             w1 = tl.load(P + 16384 + c[:, None] * 128 + ch[None, :])
-            w2 = tl.load(P + 49152 + ch[:, None] * 256 + c[None, :])
         # For 64-wide strips put the reusable z on the right: distribute its
         # rows over the warp columns rather than replicating it in every warp.
         if HIDDEN is not None:
@@ -131,9 +132,16 @@ def _tail_kernel(
         else:
             linear = tl.dot(z, tl.trans(w1))
         u = (linear + tl.load(P + 82048 + c)[None, :].to(tl.float32)).to(tl.bfloat16)
-        h = tl.load(GELU + u.to(tl.uint16, bitcast=True).to(tl.int32))
-        if HIDDEN is not None:
-            w2 = tl.trans(HIDDEN.load([384 + i * K, 0]))
+        if PORTABLE:
+            uf = u.to(tl.float32)
+            h = (0.5 * uf * (1.0 + libdevice.tanh(0.7978845608028654 * (uf + 0.044715 * uf * uf * uf)))).to(
+                tl.bfloat16
+            )
+            w2 = tl.load(P + 49152 + ch[:, None] * 256 + c[None, :])
+        else:
+            h = tl.load(GELU + u.to(tl.uint16, bitcast=True).to(tl.int32))
+            if HIDDEN is not None:
+                w2 = tl.trans(HIDDEN.load([384 + i * K, 0]))
         acc = tl.dot(h, tl.trans(w2), acc)
     v = r + (acc + tl.load(P + 82304 + ch)[None, :].to(tl.float32)).to(tl.bfloat16).to(tl.float32)
     if NORM:

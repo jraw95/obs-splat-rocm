@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 import triton
 import triton.language as tl
-from triton.language.extra.cuda import libdevice
+from triton.language.extra import libdevice
 
 from obssplat.models.encoders.rvrt.deform_attn import deform_attn_reference
 from obssplat.models.encoders.rvrt.guided_offset import _offset_features, offset_features_reference
@@ -448,7 +448,9 @@ def _project_qkv(
     with torch.cuda.device(q.device):
         tiles = triton.cdiv((h + 3) * (w + 3), 64)
         band = 0
-        if torch.cuda.get_device_capability(q.device) in ((8, 0), (8, 6), (8, 9), (12, 0)):
+        from obssplat.utils.device import is_modern_gpu
+
+        if is_modern_gpu(q.device):
             weights = [weight.bfloat16() for weight in weights]
             # If the input and one BF16 output panel won't fit comfortably
             # in L2, bring the two consumers of the same input closer together.
@@ -661,7 +663,9 @@ def _guided_output(x: torch.Tensor, weights: list[torch.Tensor], biases: list[to
             ic, oc = channels[i : i + 2]
             if w.shape != (oc, ic) or b.shape != (oc,) or not (w.device == b.device == x.device):
                 raise ValueError("guided output: mismatched projection shape/device")
-        if torch.cuda.get_device_capability(x.device) in ((8, 0), (8, 6), (8, 9), (12, 0)) and rows < (
+        from obssplat.utils.device import nvidia_capability
+
+        if nvidia_capability(x.device) in ((8, 0), (8, 6), (8, 9), (12, 0)) and rows < (
             1 << 23
         ):
             try:
@@ -738,7 +742,9 @@ def guided_alignment(
         raise ValueError("incompatible guided alignment inputs or parameters")
     with torch.cuda.device(q.device):
         hidden = _offset_features(x, weights[:5], biases[:5]).reshape(b, t, h, w, 64)
-        if torch.cuda.get_device_capability(q.device) in ((8, 0), (8, 6), (8, 9), (12, 0)):
+        from obssplat.utils.device import is_modern_gpu
+
+        if is_modern_gpu(q.device):
             query, key, value = _project_qkv(q, k, v, weights[6:9], biases[6:9])
             sampled, mean1, mean2 = _spatial_sample(
                 query, key, value, hidden, weights[5], biases[5], f1, f2, residue, need_mean

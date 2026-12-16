@@ -298,10 +298,11 @@ def fusion_pair(
         # Keep both sources, set statistics and projection accumulators in
         # registers on Ada and sm_120 by processing fewer spatial rows per CTA.
         projected_pair = len(weights) == 4 and rgb.ndim == 6
+        from obssplat.utils.device import is_modern_gpu
+
         rows = (
             32
-            if projected_pair
-            and torch.cuda.get_device_capability(tokens.device) in ((8, 0), (8, 6), (8, 9), (12, 0))
+            if projected_pair and is_modern_gpu(tokens.device)
             else 64
         )
         _pair[(triton.cdiv(h * w, rows), bn // 2)](
@@ -410,7 +411,9 @@ def splat_pair(
         rgb = base.new_empty((2, step, w, 3, 16))
         dt = dt.contiguous()
         w0, wp = _packed_weights(weights[0], weights[3], True)
-        ada = torch.cuda.get_device_capability(payload.device) in ((8, 0), (8, 6), (8, 9))
+        from obssplat.utils.device import nvidia_capability
+
+        ada = nvidia_capability(payload.device) in ((8, 0), (8, 6), (8, 9))
         w1, wl = (a.contiguous() for a in weights[1:3])
         scatter_warps = 1 if ada and cp <= 32 else 4
         if ada:

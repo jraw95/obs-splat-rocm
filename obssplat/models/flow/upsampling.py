@@ -7,7 +7,7 @@ import torch
 import triton
 import triton.language as tl
 from torchvision.models.optical_flow.raft import upsample_flow
-from triton.language.extra.cuda import libdevice
+from triton.language.extra import libdevice
 
 
 def convex_reference(flow: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:

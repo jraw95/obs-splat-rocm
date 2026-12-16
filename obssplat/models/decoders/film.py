@@ -50,6 +50,8 @@ def film_epilogue(
     conv: torch.Tensor, bias: torch.Tensor, operand: torch.Tensor, modulate: bool
 ) -> torch.Tensor:
     b, c, h, w = conv.shape
+    if not conv.is_contiguous(memory_format=torch.channels_last):
+        conv = conv.contiguous(memory_format=torch.channels_last)
     if (
         conv.dtype != torch.bfloat16
         or not conv.is_contiguous(memory_format=torch.channels_last)

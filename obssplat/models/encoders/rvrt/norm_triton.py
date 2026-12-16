@@ -14,7 +14,7 @@ import torch
 import torch.nn.functional as F
 import triton
 import triton.language as tl
-from triton.language.extra.cuda import libdevice
+from triton.language.extra import libdevice
 
 if TYPE_CHECKING:
     from obssplat.models.encoders.rvrt.layers import PreparedWindows, RSTBWithInputConv
@@ -359,7 +359,9 @@ def prepare_windows(module: RSTBWithInputConv, size: tuple[int, int, int]) -> Pr
     params = [module.norm_in.weight, module.norm_in.bias, first.norm1.weight, first.norm1.bias]
     config = [window[0]]
     eps = [module.norm_in.eps, first.norm1.eps]
-    capability = torch.cuda.get_device_capability(module.norm_in.weight.device)
+    from obssplat.utils.device import nvidia_capability
+
+    capability = nvidia_capability(module.norm_in.weight.device)
     has_gluon_tail = False
     if capability in ((8, 0), (8, 6), (8, 9), (12, 0)):
         try:

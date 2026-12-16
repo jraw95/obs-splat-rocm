@@ -25,6 +25,7 @@ from obssplat.api import (
 )
 from obssplat.models.clip_model import CORE_SCALE, ClipModel, WindowShare, _pipeline_tail
 from obssplat.runtime.tiled import blend_weights, tile_boxes
+from obssplat.utils.device import is_modern_gpu
 
 # Cheap downsampled frame size for scene-cut luma difference (matches prepare.py)
 _CUT_PROBE_H = 64
@@ -179,7 +180,7 @@ def _render_window_untiled(
             and not model.pad_render_chunks
             and model.render_byte_budget is not None
             and win_frames.is_cuda
-            and torch.cuda.get_device_capability(dev) in ((8, 0), (8, 6), (12, 0))
+            and is_modern_gpu(dev)
         ):
             chunk = _pipeline_tail(
                 len(tau), chunk, h * w, space_scale, model.render_chunk, model.render_byte_budget
@@ -326,11 +327,7 @@ def _upscale_single_shot_stream(
     win = model.encode_window
     left, right = model.halo()
     owned = model.owned_frames() if win is not None else None
-    use_pipeline = device.type == "cuda" and torch.cuda.get_device_capability(device) in (
-        (8, 0),
-        (8, 6),
-        (12, 0),
-    )
+    use_pipeline = device.type == "cuda" and is_modern_gpu(device)
 
     ring: deque[np.ndarray] = deque()
     buf_start = 0

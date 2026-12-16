@@ -18,6 +18,8 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from obssplat.utils.device import is_modern_gpu, nvidia_capability
+
 from obssplat.models.encoders.iart_align import ImplicitWarp
 from obssplat.models.encoders.rvrt.deform_attn import cpu_impl as deform_attn_impl
 from obssplat.models.encoders.rvrt.deform_attn import deform_attn, deform_attn_triton
@@ -54,8 +56,8 @@ def _use_planes(x: torch.Tensor, cfg: RVRTConfig) -> bool:
         and cfg.clip == 2
         and x.is_cuda
         and (
-            (capability := torch.cuda.get_device_capability(x.device))[0] == 9
-            or capability in ((8, 0), (8, 6), (8, 9), (12, 0))
+            (capability := nvidia_capability(x.device)) is not None
+            and (capability[0] == 9 or capability in ((8, 0), (8, 6), (8, 9), (12, 0)))
         )
         and x.dtype in (torch.float32, torch.bfloat16)
         and not torch.is_grad_enabled()
@@ -213,7 +215,7 @@ class GuidedDeformAttn(nn.Module):
                 m.v.weight,
                 m.v.bias,
                 m.heads,
-                aligned=torch.cuda.get_device_capability(feat.device) in ((8, 0), (8, 6), (8, 9), (12, 0)),
+                aligned=is_modern_gpu(feat.device),
             )
         return self.offset_inputs_reference(feat, target, flow1, flow2)
 
@@ -725,7 +727,7 @@ class RVRT(nn.Module):
                 stacked = {k: torch.cat(v, 1) for k, v in feats.items()}
             head = self.conv_before_upsampler
             if (
-                torch.cuda.get_device_capability(hr.device) in ((8, 0), (8, 6), (8, 9))
+                nvidia_capability(hr.device) in ((8, 0), (8, 6), (8, 9))
                 and hr.dtype == torch.bfloat16
                 and hr.is_contiguous()
                 and head.weight.shape == (64, 128, 1, 1)

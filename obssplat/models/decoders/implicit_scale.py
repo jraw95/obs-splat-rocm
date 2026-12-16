@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 import triton
 import triton.language as tl
-from triton.language.extra.cuda import libdevice
+from triton.language.extra import libdevice
 
 
 def implicit_reference(f, base, ys, xs, pw, pb, w1, b1, w2, b2):
@@ -117,7 +117,9 @@ def implicit_scale(
     block = min(1 << 20, total)
     out = f.new_empty((n, 3, oh, ow))
     with torch.cuda.device(f.device), torch.autocast("cuda", enabled=False):
-        if torch.cuda.get_device_capability(f.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0)):
+        from obssplat.utils.device import nvidia_capability
+
+        if nvidia_capability(f.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0)):
             try:
                 from obssplat.models.decoders.scale_tile import eval_tiled
             except ImportError:

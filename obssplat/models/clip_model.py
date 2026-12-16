@@ -16,6 +16,8 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from obssplat.utils.device import is_modern_gpu, nvidia_capability
+
 CORE_SCALE = 4
 
 
@@ -317,7 +319,7 @@ class ClipModel(nn.Module):
             self.share_windows
             and len(windows) > 1
             and frames.is_cuda
-            and torch.cuda.get_device_capability(frames.device) in ((8, 0), (8, 6), (8, 9))
+            and is_modern_gpu(frames.device)
             and graphs is not None
             and hasattr(self, "_encode_overlap")
             and graphs.eligible(self, frames[: windows[0][1]].unsqueeze(0))
@@ -357,9 +359,9 @@ class ClipModel(nn.Module):
                     and not self.pad_render_chunks
                     and self.render_byte_budget is not None
                     and frames.is_cuda
-                    and (capability := torch.cuda.get_device_capability(frames.device))
-                    in ((8, 0), (8, 6), (8, 9), (12, 0))
+                    and is_modern_gpu(frames.device)
                 ):
+                    capability = nvidia_capability(frames.device)
                     chunk = _pipeline_tail(
                         len(tau),
                         chunk,

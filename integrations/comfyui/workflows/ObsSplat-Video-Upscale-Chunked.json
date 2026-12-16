@@ -1,0 +1,188 @@
+{
+  "last_node_id": 6,
+  "last_link_id": 5,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "LoadVideo",
+      "pos": [80, 120],
+      "size": [320, 100],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [1],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [""]
+    },
+    {
+      "id": 2,
+      "type": "ObsSplatVideoChop",
+      "pos": [460, 120],
+      "size": [280, 120],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "chunks",
+          "type": "OBSSPLAT_CHUNK",
+          "links": [2],
+          "slot_index": 0
+        },
+        {
+          "name": "chunk_count",
+          "type": "INT",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ObsSplatVideoChop"
+      },
+      "widgets_values": [32, 2]
+    },
+    {
+      "id": 3,
+      "type": "ObsSplatLoader",
+      "pos": [460, 300],
+      "size": [320, 150],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "OBSSPLAT_MODEL",
+          "links": [3],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ObsSplatLoader"
+      },
+      "widgets_values": ["", "cuda", "", 1.0]
+    },
+    {
+      "id": 4,
+      "type": "ObsSplatUpscaleChunk",
+      "pos": [840, 120],
+      "size": [320, 290],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "OBSSPLAT_MODEL",
+          "link": 3
+        },
+        {
+          "name": "chunk",
+          "type": "OBSSPLAT_CHUNK",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "upscaled_chunk",
+          "type": "OBSSPLAT_CHUNK",
+          "links": [4],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ObsSplatUpscaleChunk"
+      },
+      "widgets_values": [4, 1, 0.0, "auto", 448, 32, 16, 16]
+    },
+    {
+      "id": 5,
+      "type": "ObsSplatVideoSplice",
+      "pos": [1220, 120],
+      "size": [320, 160],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "chunks",
+          "type": "OBSSPLAT_CHUNK",
+          "link": 4
+        }
+      ],
+      "outputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "links": [5],
+          "slot_index": 0
+        },
+        {
+          "name": "output_path",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 1
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ObsSplatVideoSplice"
+      },
+      "widgets_values": ["video/ObsSplat_Spliced", true, true]
+    },
+    {
+      "id": 6,
+      "type": "SaveVideo",
+      "pos": [1600, 120],
+      "size": [320, 150],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "video",
+          "type": "VIDEO",
+          "link": 5
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "SaveVideo"
+      },
+      "widgets_values": ["video/ObsSplat_Preview", "auto", "auto"]
+    }
+  ],
+  "links": [
+    [1, 1, 0, 2, 0, "VIDEO"],
+    [2, 2, 0, 4, 1, "OBSSPLAT_CHUNK"],
+    [3, 3, 0, 4, 0, "OBSSPLAT_MODEL"],
+    [4, 4, 0, 5, 0, "OBSSPLAT_CHUNK"],
+    [5, 5, 0, 6, 0, "VIDEO"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.9,
+      "offset": [0, 0]
+    }
+  },
+  "version": 0.4
+}

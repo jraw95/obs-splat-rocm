@@ -87,7 +87,9 @@ def head_convs(
         raise ValueError("invalid frame heads")
     with torch.cuda.device(x.device), torch.autocast("cuda", enabled=False):
         direct = None
-        capability = torch.cuda.get_device_capability(x.device)
+        from obssplat.utils.device import nvidia_capability
+
+        capability = nvidia_capability(x.device)
         if n > 0 and min(h, w) > 1 and capability in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0)):
             try:
                 if capability in ((8, 0), (8, 6), (8, 9), (12, 0)):

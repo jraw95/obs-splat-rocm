@@ -17,6 +17,8 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
+from obssplat.utils.device import nvidia_capability
+
 
 def tau_embedding(tau: torch.Tensor, dim: int = 16) -> torch.Tensor:
     """Sinusoidal embedding ``[N, dim]`` of τ ∈ [0, 1]."""
@@ -52,7 +54,7 @@ class FiLMResBlock(nn.Module):
             if (
                 film_conv is not None
                 and x.shape[1] == 192
-                and torch.cuda.get_device_capability(x.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0))
+                and nvidia_capability(x.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0))
             ):
                 h = film_conv(x, self.conv1.weight, self.conv1.bias, film, True)
                 return film_conv(h, self.conv2.weight, self.conv2.bias, x, False)
@@ -167,7 +169,7 @@ class S2DDecoder(nn.Module):
             and x.is_contiguous(memory_format=torch.channels_last)
             and torch.is_autocast_enabled("cuda")
             and torch.get_autocast_dtype("cuda") == torch.bfloat16
-            and torch.cuda.get_device_capability(x.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0))
+            and nvidia_capability(x.device) in ((8, 0), (8, 6), (8, 9), (9, 0), (12, 0))
         ):
             from obssplat.models.decoders.film import film_stack
 
@@ -189,7 +191,7 @@ class S2DDecoder(nn.Module):
             if (
                 stack is not None
                 and self.scale == 4
-                and torch.cuda.get_device_capability(x.device) in ((8, 0), (8, 6), (8, 9))
+                and nvidia_capability(x.device) in ((8, 0), (8, 6), (8, 9))
             ):
                 try:
                     from obssplat.models.decoders.film_ada import rgb_head

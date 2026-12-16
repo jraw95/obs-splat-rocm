@@ -411,6 +411,8 @@ def project_attention(
         raise ValueError("incompatible window projection or additive bias")
     out = x.new_empty(x.shape)
     with torch.cuda.device(x.device):
+        from obssplat.utils.device import nvidia_capability
+
         _run_attention(
             x.contiguous(),
             weight.contiguous(),
@@ -420,7 +422,7 @@ def project_attention(
             wd,
             sh,
             sw,
-            torch.cuda.get_device_capability(x.device),
+            nvidia_capability(x.device),
         )
     return out
 

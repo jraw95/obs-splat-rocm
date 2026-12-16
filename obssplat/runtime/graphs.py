@@ -26,6 +26,8 @@ from typing import Any
 
 import torch
 
+from obssplat.utils.device import is_rocm
+
 # Frames of at most one tiled-video tile with its halo (448 + 2 * 16 LR px per side). Even
 # there RAFT's 1/8-resolution updates and the per-layer launches leave the GPU idle.
 MAX_FRAME_PIXELS = 480 * 480
@@ -85,7 +87,9 @@ def _encode(model, frames, exposure, prefix, owned):
 class EncodeGraphs:
     """Per-model cache of recorded window encodes, least recently used first out."""
 
-    def __init__(self, max_graphs: int = MAX_GRAPHS):
+    def __init__(self, max_graphs: int | None = None):
+        if max_graphs is None:
+            max_graphs = 1 if is_rocm() else MAX_GRAPHS
         self.max_graphs = max_graphs
         self._entries: OrderedDict[tuple, _Entry] = OrderedDict()
         self._pools: dict[torch.device, tuple[int, int]] = {}
@@ -130,6 +134,10 @@ class EncodeGraphs:
         )
         entry = self._entries.get(key)
         if entry is None:
+            while len(self._entries) >= self.max_graphs:
+                self._entries.popitem(last=False)
+                if is_rocm(frames.device):
+                    torch.cuda.empty_cache()
             state = _encode(model, frames, exposure, prefix, owned)
             with torch.cuda.device(frames.device):
                 pool = self._pools.get(frames.device)
@@ -137,8 +145,6 @@ class EncodeGraphs:
                     pool = torch.cuda.graph_pool_handle()
                     self._pools[frames.device] = pool
                 self._entries[key] = self._record(model, frames, exposure, pool, prefix, owned)
-            while len(self._entries) > self.max_graphs:
-                self._entries.popitem(last=False)
             return state
         self._entries.move_to_end(key)
         if entry.graph is None:  # not capturable: stays eager

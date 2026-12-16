@@ -452,7 +452,7 @@ def _meta(qkv: torch.Tensor, heads: int, geom: list[int], kernel: str) -> tuple[
         "WINDOWS": cfg["WINDOWS"],
         "HAS_MASK": shifted,
         "GRID": qkv.dim() == 5,
-        "PREC": "ieee" if qkv.dtype == torch.float32 else "tf32",  # FP32: IEEE products (use_ieee_fp32)
+        "PREC": "ieee" if (qkv.dtype == torch.float32 or getattr(torch.version, "hip", None) is not None) else "tf32",  # FP32: IEEE products (use_ieee_fp32)
         "STAGES": cfg["stages"],
         "I64": qkv.numel() >= 2**31,  # 64-bit addresses only where int32 would overflow (_offsets)
     }

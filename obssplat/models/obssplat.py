@@ -31,6 +31,7 @@ from obssplat.models.motion.trajectory_head import MotionHead, backward_inputs, 
 from obssplat.models.payload import PayloadHead
 from obssplat.models.splat import reference as splat
 from obssplat.models.visibility import Visibility
+from obssplat.utils.device import is_modern_gpu
 
 ENCODERS = {"rvrt128_iart": rvrt.RVRT128_IART}
 
@@ -272,7 +273,7 @@ class ObsSplat(ClipModel):
                 self.visibility.log_beta.exp(),
                 self.motion.flow_scale,
                 self.cfg.consistency_weight,
-                aligned=torch.cuda.get_device_capability(feats.device) in ((8, 0), (8, 6), (8, 9), (12, 0)),
+                aligned=is_modern_gpu(feats.device),
             )
             if (
                 self.cfg.motion_width == 64
