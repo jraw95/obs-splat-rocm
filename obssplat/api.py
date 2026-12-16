@@ -63,7 +63,12 @@ def configure_runtime(model: ObsSplat) -> None:
     model.core_cache_tokens = 0
     if capability in ((8, 0), (8, 6), (8, 9)) and model.cfg.decoder_width != 192:
         model.core_cache_tokens = getattr(props, "L2_cache_size", 0) // (3 * 2 * model.cfg.decoder_width)
-    model.to(memory_format=torch.channels_last)
+    from obssplat.utils.device import is_rocm
+
+    # On AMD ROCm/MIOpen (especially RDNA 4 gfx1201), NCHW BF16 conv2d is 2-3x faster
+    # than channels_last and avoids internal batched_transpose fallbacks.
+    if not is_rocm(device):
+        model.to(memory_format=torch.channels_last)
     for module in model.modules():
         if hasattr(module, "out_memory_format"):
             module.out_memory_format = torch.channels_last

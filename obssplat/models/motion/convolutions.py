@@ -33,6 +33,20 @@ def heads_reference(x, feat, rgb, weights, biases):
 
 
 @triton.jit
+def _bias_nchw(X, B, Y, HW, C: tl.constexpr, ACT: tl.constexpr, K: tl.constexpr):
+    n = tl.program_id(2).to(tl.int64)
+    c = tl.program_id(1).to(tl.int64)
+    p = tl.program_id(0).to(tl.int64) * K + tl.arange(0, K)
+    m = p < HW
+    off = (n * C + c) * HW + p
+    v = tl.load(X + off, m, 0.0).to(tl.float32) + tl.load(B + c).to(tl.bfloat16).to(tl.float32)
+    v = v.to(tl.bfloat16).to(tl.float32)
+    if ACT:
+        v = tl.where(v >= 0.0, v, v * 0.1)
+    tl.store(Y + off, v, m)
+
+
+@triton.jit
 def _bias(X, B, Y, N, C: tl.constexpr, ACT: tl.constexpr, K: tl.constexpr):
     i = tl.program_id(0) * K + tl.arange(0, K)
     v = tl.load(X + i, i < N, 0).to(tl.float32) + tl.load(B + i % C).to(tl.bfloat16).to(tl.float32)
@@ -99,12 +113,30 @@ def head_convs(
             except ImportError:
                 pass  # Triton versions without Gluon im2col descriptors
 
+        from obssplat.utils.device import is_rocm
+
+        rocm = is_rocm(x.device)
+
         def kernel_w(v):
-            return v.to(dtype=torch.bfloat16, memory_format=torch.channels_last)
+            return v.to(
+                dtype=torch.bfloat16,
+                memory_format=torch.contiguous_format if rocm else torch.channels_last,
+            )
 
         def act(a, i):
             if direct is not None:
                 return direct(a, weights[i], biases[i])
+            if rocm:
+                a_in = a if a.is_contiguous() else a.contiguous()
+                v = F.conv2d(a_in, kernel_w(weights[i]), padding=1)
+                if not v.is_contiguous():
+                    v = v.contiguous()
+                out = torch.empty_like(v)
+                hw = h * w
+                _bias_nchw[(triton.cdiv(hw, 1024), 64, v.shape[0])](
+                    v, biases[i].contiguous(), out, hw, 64, True, 1024
+                )
+                return out
             v = F.conv2d(a, kernel_w(weights[i]), padding=1).contiguous(memory_format=torch.channels_last)
             out = torch.empty_like(v)
             _bias[(triton.cdiv(v.numel(), 1024),)](v, biases[i].contiguous(), out, v.numel(), 64, True, 1024)
@@ -114,6 +146,13 @@ def head_convs(
             x = act(x, i)
         if direct is not None:
             maps = direct(x, torch.cat(weights[3:5]), torch.cat(biases[3:5])).permute(0, 2, 3, 1)
+        elif rocm:
+            raw = F.conv2d(x if x.is_contiguous() else x.contiguous(), kernel_w(torch.cat(weights[3:5])), padding=1)
+            raw_cl = raw.contiguous(memory_format=torch.channels_last)
+            maps = raw_cl.new_empty((2 * n, h, w, 37), dtype=torch.float32)
+            _bias[(triton.cdiv(raw_cl.numel(), 1024),)](
+                raw_cl, torch.cat(biases[3:5]), maps, raw_cl.numel(), 37, False, 1024
+            )
         else:
             raw = F.conv2d(x, kernel_w(torch.cat(weights[3:5])), padding=1).contiguous(
                 memory_format=torch.channels_last
@@ -126,6 +165,8 @@ def head_convs(
             payload = weights[6].contiguous(), biases[6].contiguous(), rgb
             return maps, direct(feat, weights[5], biases[5], payload)
         hidden = act(feat, 5)
+        if rocm:
+            hidden = hidden.contiguous(memory_format=torch.channels_last)
         out = feat.new_empty((n, h, w, 19))
         _payload[(triton.cdiv(h * w, 64), n)](
             hidden, weights[6].contiguous(), biases[6].contiguous(), rgb, out, h, w, rgb.stride(), 64

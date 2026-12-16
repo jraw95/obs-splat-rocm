@@ -17,7 +17,7 @@ import torch
 import torch.nn.functional as F
 from torch import nn
 
-from obssplat.utils.device import nvidia_capability
+from obssplat.utils.device import is_rocm, nvidia_capability
 
 
 def tau_embedding(tau: torch.Tensor, dim: int = 16) -> torch.Tensor:
@@ -44,7 +44,7 @@ class FiLMResBlock(nn.Module):
             not torch.is_grad_enabled()
             and x.is_cuda
             and x.dtype == film.dtype == torch.bfloat16
-            and x.is_contiguous(memory_format=torch.channels_last)
+            and (x.is_contiguous(memory_format=torch.channels_last) or x.is_contiguous())
             and self.conv1.weight.dtype == torch.float32
             and torch.is_autocast_enabled("cuda")
             and torch.get_autocast_dtype("cuda") == torch.bfloat16
@@ -174,6 +174,8 @@ class S2DDecoder(nn.Module):
             from obssplat.models.decoders.film import film_stack
 
             stack = film_stack
+        if is_rocm(x.device) and x.is_cuda and not x.is_contiguous():
+            x = x.contiguous()
         if stack is None:
             for block in self.blocks:
                 x = block(x, cond)
@@ -203,7 +205,11 @@ class S2DDecoder(nn.Module):
             from obssplat.models.decoders.rgb_output import finish_rgb
 
             head = F.conv2d(x, self.head.weight, padding=1)
-            rgb = finish_rgb(head.contiguous(memory_format=torch.channels_last), self.head.bias, base)
+            rgb = finish_rgb(
+                head if (head.is_contiguous() and is_rocm(x.device)) else head.contiguous(memory_format=torch.channels_last),
+                self.head.bias,
+                base,
+            )
             return (rgb, x) if return_features else rgb
         head = self.head(x)
         if (

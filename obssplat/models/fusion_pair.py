@@ -351,17 +351,19 @@ def _splat_outputs(dt, h, w):
 
 def _band_rows(h, w, c, device=None):
     from obssplat.models.splat.reference import RADIUS
+    from obssplat.utils.device import is_rocm
 
     props = torch.cuda.get_device_properties(device)
     # Both sources' FP32 scatter and horizontal grids have six halo rows.
-    # Leave part of L2 for inputs, weights and final writes.
+    # Leave part of L2 (or Infinity Cache on AMD RDNA) for inputs, weights and final writes.
     halo = 2 * RADIUS
     grid_row = 2 * (8 * w + halo) * (c + 1) * 4
     token_row = 2 * w * (((c + 1) * 16 + 8) * 2 + 48 * 4)
-    budget = props.L2_cache_size * 5 // 6 - halo * grid_row
+    cache_bytes = max(props.L2_cache_size, 64 << 20) if is_rocm(device) else props.L2_cache_size
+    budget = cache_bytes * 5 // 6 - halo * grid_row
     # The register-bound projection fits two 32-pixel CTAs per SM. Avoid
     # a short second wave, then balance the last band without extra launches.
-    wave = 2 * props.multi_processor_count * 32
+    wave = 2 * props.multi_processor_count * (128 if is_rocm(device) else 32)
     limit = max(1, min(wave // w, budget // (4 * grid_row + token_row)))
     return triton.cdiv(h, triton.cdiv(h, limit))
 

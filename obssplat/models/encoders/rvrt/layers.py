@@ -601,11 +601,38 @@ class RSTBWithInputConv(nn.Module):
             else:
                 y = ops.conv2d_bf16_multi(ins, *args, residual=res)
             return y.permute(0, 2, 3, 1).reshape(b, d, h, w, -1)
+        if (
+            parts[0].is_cuda
+            and getattr(torch.version, "hip", None) is not None
+            and not torch.is_grad_enabled()
+            and torch.is_autocast_enabled("cuda")
+            and torch.get_autocast_dtype("cuda") == torch.bfloat16
+        ):
+            # On AMD ROCm/MIOpen, casting each NHWC part to BF16 before NCHW transpose and summing
+            # per-part 128->128 NCHW convs avoids FP32 cat/transpose and slow 256/512/640->128 MIOpen paths.
+            w_full = self.conv.weight if channels is None else self.conv.weight[:, first : first + channels]
+            b_vec = self.conv.bias.bfloat16() if (bias and self.conv.bias is not None) else None
+            acc = None
+            offset = 0
+            with torch.autocast("cuda", enabled=False):
+                for idx_p, part in enumerate(parts):
+                    cp = part.shape[-1]
+                    p_nchw = part.reshape(b * d, h, w, cp).to(torch.bfloat16).permute(0, 3, 1, 2).contiguous()
+                    w_p = w_full[:, offset : offset + cp].to(dtype=torch.bfloat16, memory_format=torch.contiguous_format)
+                    y_p = F.conv2d(p_nchw, w_p, b_vec if idx_p == 0 else None, padding=1)
+                    acc = y_p if acc is None else (acc + y_p)
+                    offset += cp
+            y = acc.permute(0, 2, 3, 1).reshape(b, d, h, w, -1)
+            return y if residual is None else residual + y
         x = parts[0] if len(parts) == 1 else torch.cat(parts, -1)
         weight = self.conv.weight if channels is None else self.conv.weight[:, first : first + channels]
-        y = cpu_conv.conv2d(
-            x.reshape(b * d, h, w, c).permute(0, 3, 1, 2), weight, self.conv.bias if bias else None, padding=1
-        )
+        x_in = x.reshape(b * d, h, w, c).permute(0, 3, 1, 2)
+        if x_in.is_cuda and getattr(torch.version, "hip", None) is not None:
+            # On AMD ROCm/MIOpen, contiguous NCHW BF16 conv2d is ~3x faster than channels_last.
+            x_in = x_in.contiguous()
+            if not weight.is_contiguous():
+                weight = weight.contiguous()
+        y = cpu_conv.conv2d(x_in, weight, self.conv.bias if bias else None, padding=1)
         y = y.permute(0, 2, 3, 1).reshape(b, d, h, w, -1)
         return y if residual is None else residual + y
 

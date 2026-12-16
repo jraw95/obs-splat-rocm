@@ -13,7 +13,13 @@ except (ImportError, AttributeError):  # Triton < 3.3 without TensorDescriptor
 
 from obssplat.models.encoders.rvrt.norm_triton import _boundary_kernel, boundary_reference
 from obssplat.models.encoders.rvrt.project_attention import _run_attention, project_attention_reference
-from obssplat.models.encoders.rvrt.window_tail import TAIL_SIZE, _tail_kernel, window_tail_reference
+from obssplat.models.encoders.rvrt.window_tail import (
+    TAIL_SIZE,
+    _skip_norm_kernel,
+    _tail_kernel,
+    _tail_mlp_only_kernel,
+    window_tail_reference,
+)
 
 
 def _layers(params, config, eps):
@@ -107,9 +113,10 @@ def window_stack(
     a = torch.empty_like(q)
     group = x.new_empty(x.shape, dtype=torch.float32)
     inner = torch.empty_like(group)
-    from obssplat.utils.device import nvidia_capability
+    from obssplat.utils.device import is_rocm, nvidia_capability
 
     capability = nvidia_capability(x.device)
+    rocm = is_rocm(x.device)
     hopper = capability == (9, 0)
     sm120 = capability == (12, 0)
     ada = capability in ((8, 0), (8, 6), (8, 9))
@@ -209,10 +216,41 @@ def window_stack(
                     slabs = TensorDescriptor.from_tensor(tail, [128, 128])
                     if sm120:
                         hidden = TensorDescriptor.from_tensor(tail, [64, 128])
-                # Eight warps reduce spilling of the residual and hidden expansion on Ada.
-                _tail_kernel[(triton.cdiv(rows, 64),)](
-                    *args, rows <= (1 << 24), slabs, hidden, num_warps=8 if ada else 4
-                )
+                if rocm and end:
+                    # On AMD RDNA 4, fusing the 4th 128x128 group linear into _tail_kernel causes
+                    # heavy VGPR spilling (1.62ms vs 0.87ms split with rocBLAS + skip_norm).
+                    small = rows <= (1 << 24)
+                    _tail_mlp_only_kernel[(triton.cdiv(rows, 64),)](
+                        a, base, tail, nw, nb, q, rows, e1, small, num_warps=4, waves_per_eu=1, num_stages=2
+                    )
+                    upd = torch.nn.functional.linear(q.view(rows, 128), cw.bfloat16(), cb.bfloat16())
+                    y_dst = inner if final and not bf16_output else q
+                    post_arg = post if final else None
+                    _skip_norm_kernel[(triton.cdiv(rows, 16),)](
+                        group,
+                        upd,
+                        bw,
+                        bb,
+                        post_arg if post_arg is not None else group,
+                        y_dst,
+                        group,
+                        rows,
+                        e3,
+                        final,
+                        post_arg is not None,
+                        small,
+                        16,
+                        num_warps=4,
+                    )
+                elif rocm:
+                    _tail_kernel[(triton.cdiv(rows, 64),)](
+                        *args, rows <= (1 << 24), slabs, hidden, num_warps=4, waves_per_eu=1, num_stages=2
+                    )
+                else:
+                    # Eight warps reduce spilling of the residual and hidden expansion on Ada.
+                    _tail_kernel[(triton.cdiv(rows, 64),)](
+                        *args, rows <= (1 << 24), slabs, hidden, num_warps=8 if ada else 4
+                    )
             base = group if end else inner
     return q if bf16_output else inner
 

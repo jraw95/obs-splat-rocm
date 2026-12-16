@@ -163,6 +163,79 @@ def _tail_kernel(
     tl.store(Y + off, y, mask)
 
 
+@triton.jit
+def _tail_mlp_only_kernel(
+    X,
+    BASE,
+    P,
+    NW,
+    NB,
+    Y,
+    rows,
+    EPS: tl.constexpr,
+    SMALL: tl.constexpr,
+):
+    """ROCm end-of-group MLP stage: avoids VGPR spilling from fusing the 4th 128x128 group linear."""
+    tile = tl.program_id(0)
+    if not SMALL:
+        tile = tile.to(tl.int64)
+    row = tile * 64 + tl.arange(0, 64)
+    ch = tl.arange(0, 128)
+    off = row[:, None] * 128 + ch[None, :]
+    mask = (row < rows)[:, None]
+    a = tl.load(X + off, mask, 0.0)
+    w = tl.load(P + ch[:, None] * 128 + ch[None, :])
+    proj = (tl.dot(a, tl.trans(w)) + tl.load(P + 81920 + ch)[None, :].to(tl.float32)).to(tl.bfloat16)
+    r = tl.load(BASE + off, mask, 0.0) + proj.to(tl.float32)
+    z = _normalize(r, NW, NB, EPS).to(tl.bfloat16)
+    acc = tl.full((64, 128), 0.0, tl.float32)
+    for i in tl.static_range(4):
+        c = i * 64 + tl.arange(0, 64)
+        w1 = tl.load(P + 16384 + c[:, None] * 128 + ch[None, :])
+        u = (tl.dot(z, tl.trans(w1)) + tl.load(P + 82048 + c)[None, :].to(tl.float32)).to(tl.bfloat16).to(
+            tl.float32
+        )
+        h = (0.5 * u * (1.0 + libdevice.tanh(0.7978845608028654 * (u + 0.044715 * u * u * u)))).to(
+            tl.bfloat16
+        )
+        w2 = tl.load(P + 49152 + ch[:, None] * 256 + c[None, :])
+        acc = tl.dot(h, tl.trans(w2), acc)
+    v = r + (acc + tl.load(P + 82304 + ch)[None, :].to(tl.float32)).to(tl.bfloat16).to(tl.float32)
+    tl.store(Y + off, v.to(tl.bfloat16), mask)
+
+
+@triton.jit
+def _skip_norm_kernel(
+    SKIP,
+    UPD,
+    BW,
+    BB,
+    POST,
+    Y,
+    RES,
+    rows,
+    BEPS: tl.constexpr,
+    FINAL: tl.constexpr,
+    HAS_POST: tl.constexpr,
+    SMALL: tl.constexpr,
+    BM: tl.constexpr,
+):
+    tile = tl.program_id(0)
+    if not SMALL:
+        tile = tile.to(tl.int64)
+    row = tile * BM + tl.arange(0, BM)
+    ch = tl.arange(0, 128)
+    off = row[:, None] * 128 + ch[None, :]
+    mask = (row < rows)[:, None]
+    summed = tl.load(SKIP + off, mask, 0.0) + tl.load(UPD + off, mask, 0.0).to(tl.float32)
+    y = _normalize(summed, BW, BB, BEPS)
+    if not FINAL:
+        tl.store(RES + off, summed, mask)
+    if HAS_POST:
+        y += tl.load(POST + off, mask, 0.0).to(tl.float32)
+    tl.store(Y + off, y, mask)
+
+
 def _outputs(base, normalize, skip, final):
     return base.new_empty(base.shape, dtype=torch.float32 if final else torch.bfloat16), base.new_empty(
         base.shape if normalize or (skip is not None and not final) else (0,)
