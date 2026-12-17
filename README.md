@@ -1,178 +1,102 @@
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/brand/banner-dark.svg">
-    <img alt="ObsSplat by LatrixLabs" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/brand/banner-light.svg" width="100%" align="top">
-  </picture>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/_static/brand/rocm-dark.svg">
+  <img src="docs/_static/brand/rocm-light.svg" width="100%" alt="ObsSplat ROCm — Video super-resolution on AMD GPUs">
+</picture>
 
 <p align="center">
-  <a href="https://docs.latrixlabs.com/obssplat/"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-documentation-dark.svg"><img alt="Documentation" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-documentation-light.svg" height="44" align="top"></picture></a><a
-     href="https://huggingface.co/latrixlabs/obs-splat"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-huggingface-dark.svg"><img alt="Hugging Face" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-huggingface-light.svg" height="44" align="top"></picture></a><a
-     href="https://huggingface.co/spaces/hamuz/obs-splat"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-hf-demo-dark.svg"><img alt="HF Demo" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-hf-demo-light.svg" height="44" align="top"></picture></a><a
-     href="https://docs.latrixlabs.com/obssplat/quick-start-guide"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-quick-start-dark.svg"><img alt="Quick Start" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-quick-start-light.svg" height="44" align="top"></picture></a><a
-     href="https://docs.latrixlabs.com/obssplat/performance/protocol-results"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-results-dark.svg"><img alt="Results" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-results-light.svg" height="44" align="top"></picture></a><a
-     href="https://github.com/latrixlabs/obs-splat/blob/main/CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-changelog-dark.svg"><img alt="Changelog" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/button-changelog-light.svg" height="44" align="top"></picture></a>
+  <a href="#quickstart">Quickstart</a> ·
+  <a href="#comfyui">ComfyUI</a> ·
+  <a href="#r9700-performance">Benchmarks</a> ·
+  <a href="https://huggingface.co/LatrixLabs/obs-splat">Weights</a> ·
+  <a href="https://docs.latrixlabs.com/obssplat/">Upstream docs</a> ·
+  <a href="https://github.com/latrixlabs/obs-splat">Original project</a>
 </p>
 
-ObsSplat is a continuous space-time video super-resolution model for real-world footage. One 20.21M-parameter model renders frames at ×2, ×4, ×6 or ×8 spatial scale and at any instant between two input frames, splatting observed camera pixels in strict IEEE FP32 geometry before adding a learned residual. It ships as the `obs-splat` Python package under the Apache-2.0 license.
+**obs-splat-rocm** runs [LatrixLabs’ ObsSplat](https://github.com/latrixlabs/obs-splat) on AMD GPUs with Triton and MIOpen. One 20.21M-parameter model delivers continuous space-time video super-resolution at **×2, ×4, ×6 or ×8** spatial scale and **×1–×8** temporal scale.
 
-## Visual examples
+On the Radeon AI PRO R9700, [×4 streaming rose from 3.42 to **15.01 FPS**](#r9700-performance) for 192×144 input at the original frame rate.
 
-<table>
-  <thead>
-    <tr>
-      <th width="22%">Input</th>
-      <th width="26%">Bicubic ×8</th>
-      <th width="26%">ObsSplat ×8</th>
-      <th width="26%">Ground Truth</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plate-context.webp" width="100%" alt="GoPro test license plate 136p input"><br>
-        <a href="examples/videos/gopro_plate.mp4"><code>gopro_plate.mp4</code></a><br><sub>GOPR0854_11_00 · 240×136 → 1920×1088</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plate-bicubic.webp" width="100%" alt="GoPro license plate bicubic ×8 crop"><br>
-        <sub>26.03 dB PSNR-Y</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plate-obssplat.webp" width="100%" alt="GoPro license plate ObsSplat ×8 crop"><br>
-        <sub><strong>32.56 dB</strong> (+6.53 dB)</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plate-gt.webp" width="100%" alt="GoPro license plate 720p ground truth crop"><br>
-        <sub>Reference (720p)</sub>
-      </td>
-    </tr>
-    <tr>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/street-context.webp" width="100%" alt="GoPro test street storefront 90p input"><br>
-        <a href="examples/videos/gopro_street.mp4"><code>gopro_street.mp4</code></a><br><sub>GOPR0384_11_05 · 160×90 → 1280×720</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/street-bicubic.webp" width="100%" alt="GoPro street storefront bicubic ×8 crop"><br>
-        <sub>24.70 dB PSNR-Y</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/street-obssplat.webp" width="100%" alt="GoPro street storefront ObsSplat ×8 crop"><br>
-        <sub><strong>27.42 dB</strong> (+2.72 dB)</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/street-gt.webp" width="100%" alt="GoPro street storefront 720p ground truth crop"><br>
-        <sub>Reference (720p)</sub>
-      </td>
-    </tr>
-    <tr>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/flowers-context.webp" width="100%" alt="GoPro test hibiscus flowers 90p input"><br>
-        <a href="examples/videos/gopro_flowers.mp4"><code>gopro_flowers.mp4</code></a><br><sub>GOPR0396_11_00 · 160×90 → 1280×720</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/flowers-bicubic.webp" width="100%" alt="GoPro flowers bicubic ×8 crop"><br>
-        <sub>21.84 dB PSNR-Y</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/flowers-obssplat.webp" width="100%" alt="GoPro flowers ObsSplat ×8 crop"><br>
-        <sub><strong>23.41 dB</strong> (+1.57 dB)</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/flowers-gt.webp" width="100%" alt="GoPro flowers 720p ground truth crop"><br>
-        <sub>Reference (720p)</sub>
-      </td>
-    </tr>
-    <tr>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plaza-context.webp" width="100%" alt="GoPro test plaza 90p input"><br>
-        <a href="examples/videos/gopro_plaza.mp4"><code>gopro_plaza.mp4</code></a><br><sub>GOPR0384_11_00 · 160×90 → 1280×720</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plaza-bicubic.webp" width="100%" alt="GoPro plaza bicubic ×8 crop"><br>
-        <sub>25.24 dB PSNR-Y</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plaza-obssplat.webp" width="100%" alt="GoPro plaza ObsSplat ×8 crop"><br>
-        <sub><strong>26.96 dB</strong> (+1.73 dB)</sub>
-      </td>
-      <td align="center">
-        <img src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/examples/plaza-gt.webp" width="100%" alt="GoPro plaza 720p ground truth crop"><br>
-        <sub>Reference (720p)</sub>
-      </td>
-    </tr>
-  </tbody>
-</table>
+| Input clip | Bicubic ×8 | ObsSplat ×8 | Ground truth |
+|:--:|:--:|:--:|:--:|
+| [![License plate, 240×136](docs/_static/readme/examples/plate-context.webp)](examples/videos/gopro_plate.mp4) | ![Bicubic plate](docs/_static/readme/examples/plate-bicubic.webp) | ![ObsSplat plate](docs/_static/readme/examples/plate-obssplat.webp) | ![Reference plate](docs/_static/readme/examples/plate-gt.webp) |
+| [![Street, 160×90](docs/_static/readme/examples/street-context.webp)](examples/videos/gopro_street.mp4) | ![Bicubic storefront](docs/_static/readme/examples/street-bicubic.webp) | ![ObsSplat storefront](docs/_static/readme/examples/street-obssplat.webp) | ![Reference storefront](docs/_static/readme/examples/street-gt.webp) |
 
-Direct ×8 upscales (`obssplat upscale --scale 8`) of held-out [GoPro](https://seungjunnah.github.io/Datasets/gopro) test clips (Nah et al., CVPR 2017; downsampled to 90p–136p @ 30 fps, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)) in [`examples/videos/`](examples/videos/), with no post-processing. Crop PSNR-Y is measured against the original 720p ground truth (area-downscaled where >720p). Click any crop to view at full resolution.
+<sub>Upstream ×8 crops from downsampled <a href="https://seungjunnah.github.io/Datasets/gopro">GoPro test clips</a> (Nah et al., CVPR 2017) · No post-processing · <a href="examples/videos/LICENSE.txt">CC BY 4.0</a></sub>
 
-## Performance
+## Quickstart
 
-<p>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/comparison-dark.svg">
-    <img alt="ObsSplat real-world degradation PSNR-Y board and GH200 / RTX 5090 end-to-end inference throughput" src="https://raw.githubusercontent.com/latrixlabs/obs-splat/main/docs/_static/readme/comparison-light.svg" width="100%" align="top">
-  </picture>
-</p>
-
-On the clean protocol of RMS Table 1 (×4 space, ×8 time; ×2 time on Vid4), PSNR-Y in dB for Center (C) and Average (A):
-
-| Model | GoPro C | GoPro A | Adobe240 C | Adobe240 A | Vid4 |
-|---|---:|---:|---:|---:|---:|
-| [V3](https://arxiv.org/abs/2509.26325) | 32.96 | 32.26 | 32.91 | 32.29 | 26.76 |
-| [RMS](https://arxiv.org/abs/2610.38499) | 33.40 | 32.54 | 33.55 | 32.78 | 26.87 |
-| **ObsSplat** | **33.63** | **32.92** | **33.56** | **32.84** | **27.04** |
-
-V3 and RMS rows are from the RMS paper (trained on Adobe240); ObsSplat is trained on our private dataset and achieves lower AlexNet LPIPS across all five columns.
-
-End-to-end throughput (`uint8` RGB host-to-host, FPS):
-
-| Workload | GH200 | RTX 5090 |
-|---|---:|---:|
-| ×4 space, ×8 time (`320×180 → 1280×720`) | 355.9 | 230.2 |
-| ×4 space, ×1 time (`320×180 → 1280×720`) | 61.5 | 50.5 |
-| ×8 space, ×2 time (`240×135 → 1920×1080`) | 215.3 | 172.0 |
-| ×2 space, tiled (`1280×720 → 2560×1440`) | 5.19 | 3.86 |
-
-Full benchmarks for RTX 4090, A100, RTX 3090, CPUs, real-world degradations (BSD, FANVID), and methodology are in the documentation: [Protocol Results](https://docs.latrixlabs.com/obssplat/performance/protocol-results), [Real-World Results](https://docs.latrixlabs.com/obssplat/performance/real-world-results) and [Throughput](https://docs.latrixlabs.com/obssplat/performance/throughput).
-
-## Installation
+On Linux, start with Python 3.10+, Git, FFmpeg and a ROCm build of PyTorch with matching torchvision and Triton. Install the runtime dependencies before using `--no-deps`.
 
 ```bash
-pip install obs-splat
+pip install numpy opencv-python-headless safetensors 'tomli>=2.0; python_version < "3.11"'
+pip install --no-deps git+https://github.com/jraw95/obs-splat-rocm.git
 obssplat download
+obssplat upscale -i input.mp4 -o output.mp4 -s 4 -t 1
 ```
 
-Install a CUDA or CPU build of PyTorch and torchvision first, and keep `ffmpeg` on `PATH` (Linux, Python 3.10+). One wheel covers NVIDIA GPUs and CPUs and selects its backend at runtime — run `obssplat info` to inspect the active kernels. See [Installation](https://docs.latrixlabs.com/obssplat/installation/install) for optional extras (`eval`, `hub`, `logging`, `ui`, `all`) and Docker images.
+This keeps the input frame rate. Set `-t 2` to double it. See the [CLI reference](https://docs.latrixlabs.com/obssplat/reference/cli) for tiling, scene cuts and codecs.
 
-## Usage
+<details>
+<summary>Using locally installed build tools (<code>--no-build-isolation</code>)</summary>
+
+To build without network build isolation, install `setuptools>=77` and `wheel` first, then run:
 
 ```bash
-obssplat upscale -i examples/videos/gopro_plate.mp4 -o output_x8.mp4 --scale 8
+pip install --no-deps --no-build-isolation git+https://github.com/jraw95/obs-splat-rocm.git
 ```
 
-[`examples/videos/`](examples/videos/) includes four held-out GoPro test clips downsampled to 90p–136p @ 30 fps (`gopro_plate.mp4`, `gopro_street.mp4`, `gopro_flowers.mp4`, `gopro_plaza.mp4`; [CC BY 4.0](examples/videos/LICENSE.txt)).
+</details>
 
-```python
-import obssplat
+## ComfyUI
 
-model = obssplat.load_model()
-report = obssplat.upscale_video(model, "examples/videos/gopro_plate.mp4", "output_x8.mp4", scale=8)
-
-# Streaming iterator over uint8 RGB frames [H, W, 3]
-for chunk in obssplat.upscale_stream(model, frames, scale=4, time_scale=2):
-    ...  # [n, 4H, 4W, 3] uint8 RGB
-```
-
-Fine-tune or adapt to a specific camera with a 6.76 MiB LoRA adapter:
+Run the quickstart install and download in ComfyUI’s Python environment. From the directory containing `ComfyUI/`, clone the nodes and link them into the installation.
 
 ```bash
-obssplat prepare -i ./raw_videos -o ./my_dataset --max-height 720
-obssplat finetune --data ./my_dataset -o ./runs/my_lora --lora --steps 3000
+git clone https://github.com/jraw95/obs-splat-rocm.git
+ln -s "$PWD/obs-splat-rocm/integrations/comfyui" ComfyUI/custom_nodes/ComfyUI-ObsSplat
 ```
 
-See the [Quick Start](https://docs.latrixlabs.com/obssplat/quick-start-guide), [Fine-Tuning Guide](https://docs.latrixlabs.com/obssplat/finetuning/guide), [Web Studio & ComfyUI](https://docs.latrixlabs.com/obssplat/features/web-studio-and-comfyui) (`apps/`, `integrations/comfyui/`), and [CLI Reference](https://docs.latrixlabs.com/obssplat/reference/cli).
+Restart ComfyUI, leave the loader on `cuda` for ROCm and import a workflow from [`integrations/comfyui/workflows/`](integrations/comfyui/workflows/).
 
-## Citation
+- **Long videos** · [ObsSplat-Video-Upscale-Chunked.json](integrations/comfyui/workflows/ObsSplat-Video-Upscale-Chunked.json) processes one chunk at a time, using constant RAM for frame buffers. `ObsSplatVideoChop` → `ObsSplatUpscaleChunk` → `ObsSplatVideoSplice`.
+- **Short clips** · [ObsSplat-Video-Upscale.json](integrations/comfyui/workflows/ObsSplat-Video-Upscale.json) uses `ObsSplatLoader` and `ObsSplatUpscale`. For a selected region, use `ObsSplatUpscaleROI`.
+
+The [six-node integration](integrations/comfyui/nodes.py) temporarily re-enables MIOpen during inference if ComfyUI disables `torch.backends.cudnn` on AMD.
+
+## R9700 performance
+
+All runs upscale by ×4. **Stream** measures end-to-end output FPS. **Compute** measures 16 output frames per 20-frame input window, with elapsed time in parentheses.
+
+| Input | Workload | Earlier FPS | Optimized FPS | Speedup |
+|:--|:--|--:|--:|--:|
+| 192×144 | Stream · ×1 time | 3.42 | **15.01** | **4.4×** |
+| 320×180 | Stream · ×1 time | — | **5.60** | — |
+| 320×180 | Stream · ×8 time | 13.16¹ | **28.68** | — |
+| 192×144 | Compute | 4.9 (3,297 ms) | **19.3** (830 ms) | **4.0×** |
+| 320×180 | Compute | ~2.2 | **8.0** (2,009 ms) | — |
+
+¹ 13.16 FPS was measured after the first round of optimizations. Other earlier results use the original baseline.
+
+Measured on a dedicated Radeon AI PRO R9700 (`gfx1201`, RDNA 4), PyTorch `2.13.0+rocm10.1.0`, ROCm 7.16. All repeat runs were identical (`max_diff = 0.0`), with zero out-of-memory errors. Output PSNR against the SDPA reference was **46.35 dB**.
+
+<details>
+<summary><strong>How the ROCm kernels work</strong></summary>
+
+- **Device dispatch.** [Device checks](obssplat/utils/device.py) distinguish RDNA 4 from Blackwell `sm_120` even though both report `(12, 0)`. AMD keeps portable Triton paths and skips NVIDIA-only Gluon/TMA kernels.
+- **Portable Triton.** Eight kernels switched to `triton.language.extra.libdevice`. [Window attention](obssplat/models/encoders/rvrt/window_attn_triton.py) sets `input_precision="ieee"` on ROCm. Contiguous inputs enable the fused [window stack](obssplat/models/encoders/rvrt/window_stack.py).
+- **Convolutions.** Native NCHW MIOpen ran 2.3×–3.0× faster than `channels_last` on RDNA 4. Triton epilogues preserve NCHW for [FiLM](obssplat/models/decoders/film.py), [RGB output](obssplat/models/decoders/rgb_output.py) and [motion](obssplat/models/motion/convolutions.py). [Per-part BF16 `conv_in`](obssplat/models/encoders/rvrt/layers.py) avoids FP32 `torch.cat` and wide-channel MIOpen fallbacks.
+- **Splat bands.** [Band sizing](obssplat/models/fusion_pair.py) accounts for 64 MB of Infinity Cache. Sizing from the 8 MB L2 alone collapsed bands to one row and repeated scatter work 180×.
+- **Window tail.** Splitting the [end of each group](obssplat/models/encoders/rvrt/window_stack.py) into `_tail_mlp_only_kernel` → rocBLAS → `_skip_norm_kernel` avoids VGPR spills (1.62 → 0.88 ms). [Analytical GELU](obssplat/models/encoders/rvrt/window_tail.py) replaces reads from a 65,536-entry lookup table in global memory (1.66 → 0.62 ms).
+- **HIP graphs.** The [graph cache](obssplat/runtime/graphs.py) evicts the previous graph when capturing a new one (`max_graphs=1`).
+
+</details>
+
+## Credits and license
+
+[ObsSplat](https://github.com/latrixlabs/obs-splat) by Hamza Yiğit Kültür, Talha Satılmış and İsmail Güler. Copyright 2026 Latrix Labs / ObsSplat contributors. The code and [weights](https://huggingface.co/LatrixLabs/obs-splat) are licensed under the [Apache License 2.0](LICENSE). This fork adds AMD ROCm support, RDNA 4 optimizations and chunked ComfyUI workflows.
+
+<details>
+<summary>Cite ObsSplat and view upstream acknowledgements</summary>
 
 ```bibtex
 @software{kultur2026obssplat,
@@ -184,12 +108,12 @@ See the [Quick Start](https://docs.latrixlabs.com/obssplat/quick-start-guide), [
 }
 ```
 
-## Acknowledgements
+**Acknowledgements**
 
 - [Residual Motion Splatting](https://arxiv.org/abs/2610.38499) by Herfeld et al. and [V3](https://github.com/prs-eth/v3) by Becker et al. ([arXiv:2509.26325](https://arxiv.org/abs/2509.26325)).
 - [RVRT](https://github.com/JingyunLiang/RVRT), [IART](https://github.com/kai422/IART), [RAFT](https://github.com/princeton-vl/RAFT) (via torchvision), [VideoINR](https://github.com/Picsart-AI-Research/VideoINR-Continuous-Space-Time-Super-Resolution), and [LPIPS](https://github.com/richzhang/PerceptualSimilarity).
 - Evaluation benchmarks: [Adobe240](https://www.cs.ubc.ca/labs/imager/tr/2017/DeepVideoDeblurring/), [GoPro](https://seungjunnah.github.io/Datasets/gopro), Vid4, [BSD](https://github.com/zzh-tech/ESTRNN), and [FANVID](https://arxiv.org/abs/2506.07304).
 
-## License
+</details>
 
-Code and weights: [Apache License 2.0](https://github.com/latrixlabs/obs-splat/blob/main/LICENSE). Sample clips in [`examples/videos/`](examples/videos/) and visual example crops are derived from the GoPro dataset under [CC BY 4.0](examples/videos/LICENSE.txt). See [Model Card](MODEL_CARD.md), [Contributing](CONTRIBUTING.md), and [Security](SECURITY.md).
+[Model card](MODEL_CARD.md) · [Citation metadata](CITATION.cff) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)

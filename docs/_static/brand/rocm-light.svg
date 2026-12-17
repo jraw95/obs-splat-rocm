@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="224" viewBox="0 0 1200 224" role="img" aria-labelledby="title description">
+  <title id="title">ObsSplat ROCm</title>
+  <desc id="description">Video super-resolution on AMD GPUs. Three frames resolve a pixelated sunset into a detailed mountain landscape.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#f34463"/>
+      <stop offset=".58" stop-color="#ff9966"/>
+      <stop offset="1" stop-color="#ffe4a0"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#ff8971"/>
+      <stop offset="1" stop-color="#932e63"/>
+    </linearGradient>
+    <clipPath id="frame"><rect width="240" height="160" rx="10"/></clipPath>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="222" rx="16" fill="#f6f8fb" stroke="#d9dfe8" stroke-width="2"/>
+  <g font-family="Inter, 'Helvetica Neue', Arial, sans-serif">
+    <text x="52" y="114" fill="#161c2b" font-size="60" font-weight="700" letter-spacing="-3">ObsSplat <tspan fill="#bf3035">ROCm</tspan></text>
+    <text x="55" y="158" fill="#485368" font-size="25">Video super-resolution on AMD GPUs</text>
+  </g>
+
+  <g transform="translate(580 72) scale(.5)" clip-path="url(#frame)">
+    <path fill="#fa5663" d="M0 0H240V160H0Z"/>
+    <path fill="#ff8661" d="M0 40H240V160H0Z"/>
+    <path fill="#ffc47d" d="M0 80H240V160H0Z"/>
+    <path fill="#fff3bc" d="M120 20H160V40H180V80H160V100H120V80H100V40H120Z"/>
+    <path fill="#c34760" d="M0 60H60V80H100V100H160V80H200V60H240V160H0Z"/>
+    <path fill="#702454" d="M0 80H40V60H60V80H80V100H120V120H160V100H200V80H220V60H240V160H0Z"/>
+    <path fill="#fa8669" d="M60 120H180V160H60Z"/>
+    <path fill="#ffe89b" d="M120 120H160V160H120Z"/>
+    <path fill="#261b40" d="M0 100H40V120H80V140H100V160H0ZM240 100H200V120H180V140H160V160H240Z"/>
+  </g>
+  <g transform="translate(718 56) scale(.7)" clip-path="url(#frame)">
+    <rect width="240" height="160" fill="url(#sky)"/>
+    <path fill="#fff3bc" d="M130 20H150V30H170V50H180V70H170V90H150V100H130V90H110V70H100V50H110V30H130Z"/>
+    <path fill="#d84e5a" d="M0 70H40V60H70V70H100V80H120V90H150V80H170V70H200V60H210V50H240V160H0Z"/>
+    <path fill="#85305a" d="M0 70H20V60H30V50H50V60H60V70H70V80H90V90H100V100H120V110H150V100H170V90H190V80H200V70H220V60H230V50H240V160H0Z"/>
+    <path fill="url(#lake)" d="M0 110H240V160H0Z"/>
+    <path fill="#ffe89b" d="M120 110H160V120H150V130H160V140H130V130H120Z M120 150H150V160H120Z"/>
+    <path fill="#401d4b" d="M0 80H30V90H50V100H70V110H100V120H0ZM240 70H220V80H210V90H200V100H180V110H160V120H240Z"/>
+    <path fill="#211935" d="M0 100H20V110H40V120H60V130H80V140H100V150H110V160H0ZM240 90H220V110H210V120H190V130H180V140H160V160H240Z"/>
+  </g>
+  <g transform="translate(904 32)" clip-path="url(#frame)">
+    <rect width="240" height="160" fill="url(#sky)"/>
+    <circle cx="140" cy="60" r="39" fill="#fff3bc"/>
+    <path fill="#ffd18c" d="M0 36H53L85 38H0ZM83 71L126 73H63ZM171 47L240 44V48H159Z"/>
+    <path fill="#df5159" d="M0 76L47 53 89 73 97 71 130 91 142 86 149 88 167 75 174 76 209 54 240 48V120H0Z"/>
+    <path fill="#a63758" d="M0 68L38 45 63 68 70 66 86 83 92 81 134 107 158 97 165 98 196 72 204 75 240 41V120H0Z"/>
+    <path fill="#692457" d="M0 70L38 45 26 65 34 61 19 83 72 86 91 99 118 106 133 112H0ZM240 41L225 74 219 69 202 86 196 85 188 95 147 111H240Z"/>
+    <path fill="url(#lake)" d="M0 110H240V160H0Z"/>
+    <path fill="#ffe593" d="M104 110H178L147 112 158 114 121 115 131 112ZM125 118H156L139 120 150 122H115L136 120ZM130 126H168L142 128 119 127ZM110 132H149L139 134ZM120 140H160L133 142ZM104 149H137L146 151H121Z"/>
+    <path fill="#401d4b" d="M0 77L34 89 54 103 86 110 107 115 49 117 0 110ZM240 70L226 75 208 95 184 104 174 111 154 116 240 121Z"/>
+    <path fill="#211935" d="M0 91L14 95 29 109 54 120 67 132 94 140 107 152 134 160H0ZM240 86L225 100 213 103 196 123 172 132 159 149 143 154 140 160H240Z"/>
+    <path fill="none" stroke="#401d4b" stroke-width="2.5" stroke-linecap="round" d="M61 35Q68 35 71 40Q74 34 81 33M85 24Q89 24 92 28Q94 24 99 23"/>
+  </g>
+</svg>
